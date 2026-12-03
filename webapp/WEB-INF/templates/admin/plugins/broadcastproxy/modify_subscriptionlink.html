@@ -1,69 +1,44 @@
-<#include "managesubscription_tabs.html" />
-<@tabs2 tab="subscriptionlink" />
-
-
-<@box>
-	<@boxHeader title='#i18n{broadcastproxy.modify_subscriptionlink.title}' />
-	<@boxBody>
-    <@tform class="form-horizontal" method="post" name="modify_subscriptionlink" action="jsp/admin/plugins/broadcastproxy/ManageSubscriptionLinks.jsp" params='enctype="multipart/form-data"'>
-			<@messages errors=errors />
-			<@input type="hidden" id="id" name="id" value="${subscriptionlink.id}"/>
-			<@input type="hidden" value="${token}" name="token" />		
+<@pageContainer>
+	<@pageColumn>
+		<@pageHeader title='#i18n{broadcastproxy.modify_subscriptionlink.title}'>
+			<@aButton href='jsp/admin/plugins/broadcastproxy/ManageSubscriptionLinks.jsp' title='#i18n{portal.util.labelBack}' buttonIcon='arrow-left' color='light' />
+		</@pageHeader>
+		<@messages errors=errors![] />
+		<@tform type='horizontal' name='modify_subscriptionlink' action='jsp/admin/plugins/broadcastproxy/ManageSubscriptionLinks.jsp' enctype='multipart/form-data' boxed=true>
+			<@input type='hidden' name='id' value='${subscriptionlink.id}' />
 			<@formGroup labelFor='label' labelKey='#i18n{broadcastproxy.modify_subscriptionlink.labelLabel}' mandatory=true>
-				<@input type='text' id='label' name='label'  maxlength=255 value='${subscriptionlink.label!\'\'}' tabIndex='0' />
+				<@input type='text' id='label' name='label' maxlength=255 value='${subscriptionlink.label!}' mandatory=true />
 			</@formGroup>
 			<@formGroup labelFor='pictogramme' labelKey='#i18n{broadcastproxy.modify_subscriptionlink.labelPictogramme}'>
-				<@input type='file' id='pictogramme' name='pictogramme'  value='${subscriptionlink.pictogramme!\'\'}' tabIndex='1' />
-				<#if subscriptionlink?? && subscriptionlink.pictogramme?has_content>
-				<div id="img-picto" class="text-center pt-3" style="height: 120px; width: 120px; background-color: #f6f7fd">
-					<img style="height: 85px;" src="image?id=${(subscriptionlink.pictogramme)!}&resource_type=public_image_resource"></img>
-					<button class="btn btn-sm btn-danger" id="delete" title="Supprimer">
-						<i class="ti ti-trash me-1 me-1" aria-hidden="true"></i>
-						<span class="d-none">Supprimer</span>
-					</button>
-				</div>
+				<@input type='file' id='pictogramme' name='pictogramme' accept='image/*' />
+				<#if subscriptionlink.pictogramme?has_content>
+					<@img url='image?id=${subscriptionlink.pictogramme}&resource_type=public_image_resource' alt='' class='avatar avatar-xl mt-2' />
+					<@checkBox orientation='switch' value='true' name='delete_pictogramme' id='delete_pictogramme' labelKey='#i18n{broadcastproxy.modify_subscriptionlink.labelDeletePictogramme}' />
 				</#if>
 			</@formGroup>
 			<@formGroup labelFor='description' labelKey='#i18n{broadcastproxy.modify_subscriptionlink.labelDescription}' mandatory=true>
-				<@input type='textarea' id='description' name='description'  value='${subscriptionlink.description!\'\'}' tabIndex='2' />
+				<@input type='textarea' id='description' name='description' value='${subscriptionlink.description!}' mandatory=true />
 			</@formGroup>
 			<@formGroup labelFor='frequency' labelKey='#i18n{broadcastproxy.modify_subscriptionlink.labelFrequency}'>
-				<@input type='text' id='frequency' name='frequency'  value='${subscriptionlink.frequency!\'\'}' tabIndex='3' />
+				<@input type='text' id='frequency' name='frequency' maxlength=255 value='${subscriptionlink.frequency!}' />
 			</@formGroup>
 			<@formGroup labelFor='group' labelKey='#i18n{broadcastproxy.modify_subscriptionlink.labelGroup}' mandatory=true>
-				<@input type='text' id='group' name='group'  value='${subscriptionlink.group!\'\'}' tabIndex='4' />
+				<@input type='text' id='group' name='group' maxlength=255 value='${subscriptionlink.group!}' mandatory=true />
 			</@formGroup>
 			<@formGroup labelFor='group_id' labelKey='#i18n{broadcastproxy.modify_subscriptionlink.labelGroupId}' mandatory=true>
-				<@input type='text' id='group_id' name='group_id'  value='${subscriptionlink.groupId!\'\'}' tabIndex='4' disabled=true />
+				<@input type='number' id='group_id' name='group_id' value='${subscriptionlink.groupId?c}' disabled=true />
 			</@formGroup>
 			<@formGroup labelFor='subscription_id' labelKey='#i18n{broadcastproxy.modify_subscriptionlink.labelSubscriptionId}' mandatory=true>
-				<@input type='text' id='subscription_id' name='subscription_id'  value='${subscriptionlink.subscriptionId!\'\'}' tabIndex='5' disabled=true/>
+				<@input type='number' id='subscription_id' name='subscription_id' value='${subscriptionlink.subscriptionId?c}' disabled=true />
 			</@formGroup>
 			<@formGroup labelFor='interest_id' labelKey='#i18n{broadcastproxy.modify_subscriptionlink.labelInterestId}'>
-				<@input type='text' id='interest_id' name='interest_id'  value='${subscriptionlink.interestId!\'\'}' tabIndex='5' disabled=true/>
+				<@input type='number' id='interest_id' name='interest_id' value='${subscriptionlink.interestId?c}' disabled=true />
 			</@formGroup>
-			<@formGroup labelFor='enabled' labelKey='#i18n{broadcastproxy.modify_subscriptionlink.labelEnabled}' mandatory=true>
-				<@radioButton orientation='horizontal' labelKey='#i18n{portal.util.labelYes}' name='enabled' value='1' checked=subscriptionlink.enabled == true />
-				<@radioButton orientation='horizontal' labelKey='#i18n{portal.util.labelNo}' name='enabled' value='0' checked=subscriptionlink.enabled == false/>		
+			<@formGroup labelKey='#i18n{broadcastproxy.modify_subscriptionlink.labelEnabled}' mandatory=true>
+				<@radioButton orientation='horizontal' labelKey='#i18n{portal.util.labelYes}' name='enabled' id='enabled_yes' value='1' checked=subscriptionlink.enabled />
+				<@radioButton orientation='horizontal' labelKey='#i18n{portal.util.labelNo}' name='enabled' id='enabled_no' value='0' checked=!subscriptionlink.enabled />
 			</@formGroup>
-        <@actionButtons button1Name="action_modifySubscriptionLink" button2Name="view_manageSubscriptionLink"/>
-    </@tform>
-	</@boxBody>
-</@box>
-<script>
-$(function(){
-	$('#delete').click(function(){
-
-		var request = $.ajax( { 
-			url : 'jsp/admin/plugins/broadcastproxy/ManageSubscriptionLinks.jsp?action=deletePictogramme',
-			type : 'POST',
-			data : {pictogramme:'${(subscriptionlink.pictogramme)!}',id:'${subscriptionlink.id}'},
-			dataType : 'html'
-		} );
-		
-		request.done( function ( content ) { 
-			$( '#img-picto' ).remove();
-		} );
-	});
-});
-</script>
+			<@actionButtons button1Name='action_modifySubscriptionLink' url2='jsp/admin/plugins/broadcastproxy/ManageSubscriptionLinks.jsp' />
+		</@tform>
+	</@pageColumn>
+</@pageContainer>

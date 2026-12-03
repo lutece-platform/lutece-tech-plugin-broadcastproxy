@@ -1,3 +1,7 @@
+-- liquibase formatted sql
+-- changeset broadcastproxy:update_db_core_broadcastproxy-2.1.2-2.1.3.sql
+-- preconditions onFail:MARK_RAN onError:WARN
+-- precondition-sql-check expectedResult:0 SELECT (SELECT COUNT(*) FROM core_admin_right WHERE id_right='BROADCASTPROXY_MANAGEMENT_NEWSLETTERS') + (SELECT COUNT(*) FROM information_schema.tables WHERE table_schema=database() AND table_name='broadcastproxy_subscription_link')
 --
 -- Data for table core_admin_right
 --

@@ -1,3 +1,7 @@
+-- liquibase formatted sql
+-- changeset broadcastproxy:init_db_broadcastproxy.sql
+-- preconditions onFail:MARK_RAN onError:WARN
+-- precondition-sql-check expectedResult:0 SELECT COUNT(*) FROM broadcastproxy_subscription_link WHERE subscription_group='Arrondissement'
 --
 -- Data for table broadcastproxy_subscription_link
 --

@@ -38,14 +38,17 @@
  */
 package fr.paris.lutece.plugins.broadcastproxy.business;
 
+import java.io.Serializable;
 import java.util.Map;
 
 /**
  *
  * @author leridons
  */
-public class Feed
+public class Feed implements Serializable
 {
+    private static final long serialVersionUID = 1L;
+
     private String _name;
     private String _id;
     private String _description;

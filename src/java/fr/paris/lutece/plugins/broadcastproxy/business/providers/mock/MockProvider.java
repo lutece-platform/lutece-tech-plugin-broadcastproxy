@@ -34,54 +34,68 @@
 package fr.paris.lutece.plugins.broadcastproxy.business.providers.mock;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
+import java.util.TreeSet;
+import java.util.concurrent.ConcurrentHashMap;
 
+import org.apache.commons.lang3.StringUtils;
 import org.json.simple.JSONObject;
+
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
 
 import fr.paris.lutece.plugins.broadcastproxy.business.Feed;
 import fr.paris.lutece.plugins.broadcastproxy.business.IBroadcastProvider;
 import fr.paris.lutece.plugins.broadcastproxy.business.Subscription;
 
+/**
+ * Mock provider (broadcastproxy.provider=mock): no call to Dolist, the subscriptions of each user are kept in memory,
+ * per account, so that the dashboard can be used and tested without the Dolist API
+ */
 public class MockProvider implements IBroadcastProvider
 {
+    private static final String DISTRICT_SUBSCRIPTION = "0";
+    private static final String DEFAULT_ACCOUNT = "default";
 
-    private static final String DEFAULT_USER_SUBSCRIPTIONS_JSON = "{\"subscriptions\":[{\"name\":\"EXAMPLE_ONE\",\"active\":\"0\"},{\"name\":\"EXAMPLE_TWO\",\"active\":\"1\",\"data\":[\"data1\",\"date2\"]}]}";
-    private static final Map<String, String> DEFAULT_USER_SUBSCRIPTIONS_MAP = createDefaultMap( );
+    private final Map<String, Map<String, Set<String>>> _mapSubscriptions = new ConcurrentHashMap<>( );
 
     /**
-     * initialize default map
-     * 
-     * @return the map
+     * {@inheritDoc}
      */
-    private static Map<String, String> createDefaultMap( )
-    {
-        Map<String, String> myMap = new HashMap<>( );
-        myMap.put( "1", "sub1" );
-        myMap.put( "2", "sub2" );
-        return myMap;
-    }
-
     @Override
     public String getName( )
     {
         return "Mock";
     }
 
-
-    public boolean updateSubscribtions( List<Subscription> subscriptionsList )
-    {
-        return true;
-    }
-
-
+    /**
+     * {@inheritDoc}
+     */
     @Override
     public boolean update( Subscription subscription, String strAccountId ) throws Exception
     {
+        Set<String> setSubscriptions = getUserSubscriptions( subscription.getUserId( ), strAccountId );
+
+        if ( subscription.isActive( ) )
+        {
+            setSubscriptions.add( subscription.getId( ) );
+        }
+        else
+        {
+            setSubscriptions.remove( subscription.getId( ) );
+        }
+
         return true;
     }
 
+    /**
+     * {@inheritDoc}
+     */
+    @Override
     public List<Feed> getFeeds( )
     {
         List<Feed> list = new ArrayList<>( );
@@ -92,11 +106,11 @@ public class MockProvider implements IBroadcastProvider
         testFeed.setId( "ONE" );
         testFeed.setDescription( "Test" );
         testFeed.setType( "TEST" );
+
         Map<String, String> mapDatas = new HashMap<>( );
         mapDatas.put( "T1", "theme1" );
         mapDatas.put( "T2", "theme2" );
         testFeed.setData( mapDatas );
-
         list.add( testFeed );
 
         Feed testFeed2 = new Feed( );
@@ -105,44 +119,110 @@ public class MockProvider implements IBroadcastProvider
         testFeed2.setId( "TWO" );
         testFeed2.setDescription( "Test" );
         testFeed2.setType( "TEST" );
-
         list.add( testFeed2 );
 
         return list;
     }
 
+    /**
+     * {@inheritDoc}
+     */
     @Override
     public boolean updateSubscribtions( String userId, String jsonSubscriptions, String strAccountId ) throws Exception
     {
-        // Mock: nothing to update, simulate a successful update
+        JsonNode node = new ObjectMapper( ).readTree( jsonSubscriptions );
+        Set<String> setSubscriptions = getUserSubscriptions( userId, strAccountId );
+        String strId = node.get( "id" ).asText( );
+
+        if ( Boolean.parseBoolean( node.get( "active" ).asText( ) ) )
+        {
+            setSubscriptions.add( strId );
+        }
+        else
+        {
+            setSubscriptions.remove( strId );
+        }
+
         return true;
     }
 
-    @Override
-    public boolean updateSubscribtions( String userId, List<Subscription> subscriptionsList ) throws Exception
-    {
-        // Mock: nothing to update, simulate a successful update
-        return true;
-    }
-
-    @Override
-    public String getAllSubscriptionByGroup( String typeSubscription, String strAccountId )
-    {
-        // TODO Auto-generated method stub
-        return null;
-    }
-
-    @Override
-    public List<JSONObject> getUserSubscriptionIds( String strUserId, String strAccountId )
-    {
-        // TODO Auto-generated method stub
-        return null;
-    }
-
+    /**
+     * {@inheritDoc}
+     */
     @Override
     public boolean updateArrondissementSubscribtions( String userId, String jsonSubscriptions, String strAccountId ) throws Exception
     {
-        // Mock: nothing to update, simulate a successful update
+        JsonNode node = new ObjectMapper( ).readTree( jsonSubscriptions );
+        Set<String> setSubscriptions = getUserSubscriptions( userId, strAccountId );
+
+        if ( Boolean.parseBoolean( node.get( "active" ).asText( ) ) )
+        {
+            setSubscriptions.add( DISTRICT_SUBSCRIPTION );
+        }
+        else
+        {
+            setSubscriptions.clear( );
+        }
+
         return true;
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    @Override
+    public boolean updateSubscribtions( String userId, List<Subscription> subscriptionsList ) throws Exception
+    {
+        for ( Subscription subscription : subscriptionsList )
+        {
+            update( subscription, DEFAULT_ACCOUNT );
+        }
+
+        return true;
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    @Override
+    public String getAllSubscriptionByGroup( String typeSubscription, String strAccountId )
+    {
+        return "{\"ItemList\":[]}";
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    @SuppressWarnings( "unchecked" )
+    @Override
+    public List<JSONObject> getUserSubscriptionIds( String strUserId, String strAccountId )
+    {
+        List<JSONObject> list = new ArrayList<>( );
+
+        for ( String strId : getUserSubscriptions( strUserId, strAccountId ) )
+        {
+            JSONObject json = new JSONObject( );
+            json.put( "id", StringUtils.isNumeric( strId ) ? Integer.valueOf( strId ) : strId );
+            list.add( json );
+        }
+
+        return list;
+    }
+
+    /**
+     * The subscriptions of a user on an account
+     *
+     * @param strUserId
+     *            the user
+     * @param strAccountId
+     *            the account, the default one when empty
+     * @return the subscriptions, modifiable
+     */
+    private Set<String> getUserSubscriptions( String strUserId, String strAccountId )
+    {
+        String strAccount = ( strAccountId == null || strAccountId.isEmpty( ) ) ? DEFAULT_ACCOUNT : strAccountId;
+
+        return _mapSubscriptions.computeIfAbsent( strAccount, k -> new ConcurrentHashMap<>( ) ).computeIfAbsent( strUserId,
+                k -> Collections.synchronizedSet( new TreeSet<>( ) ) );
     }
 }

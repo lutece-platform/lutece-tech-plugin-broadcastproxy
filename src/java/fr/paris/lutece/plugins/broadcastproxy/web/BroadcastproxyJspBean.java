@@ -33,51 +33,59 @@
  */
 package fr.paris.lutece.plugins.broadcastproxy.web;
 
+import java.util.ArrayList;
+import java.util.Enumeration;
+import java.util.HashMap;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+
+import org.apache.commons.lang3.StringUtils;
+import org.eclipse.microprofile.config.ConfigProvider;
+
 import fr.paris.lutece.plugins.broadcastproxy.business.Feed;
 import fr.paris.lutece.plugins.broadcastproxy.business.Subscription;
 import fr.paris.lutece.plugins.broadcastproxy.service.BroadcastService;
 import fr.paris.lutece.portal.service.util.AppLogService;
-import fr.paris.lutece.portal.service.util.AppPropertiesService;
 import fr.paris.lutece.portal.util.mvc.admin.MVCAdminJspBean;
 import fr.paris.lutece.portal.util.mvc.admin.annotations.Controller;
 import fr.paris.lutece.portal.util.mvc.commons.annotations.Action;
 import fr.paris.lutece.portal.util.mvc.commons.annotations.View;
+import fr.paris.lutece.portal.web.cdi.mvc.Models;
 import fr.paris.lutece.util.ReferenceList;
-import java.util.ArrayList;
-import java.util.Enumeration;
-import java.util.HashMap;
-import java.util.List;
-import java.util.Map;
-import javax.servlet.http.HttpServletRequest;
+import jakarta.enterprise.context.SessionScoped;
+import jakarta.inject.Inject;
+import jakarta.inject.Named;
+import jakarta.servlet.http.HttpServletRequest;
 
 /**
- * This class provides the user interface to manage Lobby features ( manage, create, modify, remove )
+ * Back office test console of the broadcast provider: shows its feeds and updates the subscriptions of a user
  */
-@Controller( controllerJsp = "ManageBroadcastProxy.jsp", controllerPath = "jsp/admin/plugins/broadcastproxy/", right = "BROADCASTPROXY_MANAGEMENT" )
+@SessionScoped
+@Named
+@Controller( controllerJsp = "ManageBroadcastProxy.jsp", controllerPath = "jsp/admin/plugins/broadcastproxy/", right = "BROADCASTPROXY_MANAGEMENT", securityTokenEnabled = true )
 public class BroadcastproxyJspBean extends MVCAdminJspBean
 {
-    /**
-     * 
-     */
     private static final long serialVersionUID = 1L;
 
     // Templates
     private static final String TEMPLATE_TEST_BROADCASTPROXY = "/admin/plugins/broadcastproxy/managebroadcastproxy.html";
 
-    // actions & views
+    // Views & actions
     private static final String VIEW_TEST_BROADCAST = "testBroadCast";
     private static final String ACTION_UPDATE_USER_SUBSCRIPTIONS = "updateUserSubscriptions";
-    private static final String ACTION_UNSUBSCRIBE = "unsubscribe";
-    private static final String ACTION_SUBSCRIBE = "subscribe";
 
     // Parameters
     private static final String PARAMETER_USER_ID = "user_id";
     private static final String PARAMETER_SUBSCRIPTION_TYPE = "subscription_type";
-    private static final String PARAMETER_SUBSCRIPTION_ID = "subscription_id";
+    private static final String PARAMETER_SUBSCRIBE = "subscribe";
+    private static final String PARAMETER_UNSUBSCRIBE = "unsubscribe";
 
     // Properties
     private static final String PROPERTY_PAGE_TITLE_BROADCASTPROXY = "broadcastproxy.pageTitle";
-    private static final String PROPERTY_ACCOUNT_ID = AppPropertiesService.getProperty( "dolist.CONSTANTE_ACCOUNT_ID" );
+
+    private static final String PROPERTY_ACCOUNT_ID = "dolist.CONSTANTE_ACCOUNT_ID";
 
     // Markers
     private static final String MARK_SUBSCRIPTION_LIST = "subscription_list";
@@ -87,322 +95,227 @@ public class BroadcastproxyJspBean extends MVCAdminJspBean
     private static final String MARK_LAST_USER_ID = "last_user_id";
     private static final String MARK_LAST_SUBSCRIPTION_TYPE_ID = "last_subscription_type_id";
 
-    // messages
-    private static final String MSG_ERROR_GET_USER_SUBSCRIPTIONS = "Error while trying to get user Subscriptions";
-    private static final String MSG_SUCCESS_UPDATE_USER_SUBSCRIPTIONS = "Update successful";
+    // Messages
+    private static final String MSG_ERROR_GET_USER_SUBSCRIPTIONS = "broadcastproxy.message.errorUpdateUserSubscriptions";
+    private static final String MSG_SUCCESS_UPDATE_USER_SUBSCRIPTIONS = "broadcastproxy.message.successUpdateUserSubscriptions";
+    private static final String MSG_ERROR_SUBSCRIPTION_TYPE = "broadcastproxy.message.errorSubscriptionType";
 
-    // instance variables
-    ReferenceList _subscriptionTypes = null;
-    List<Feed> _subscriptionFeeds = null;
-    String _currentFeedType = null;
+    @Inject
+    private BroadcastService _broadcastService;
+
+    @Inject
+    private Models _models;
+
+
+    private ReferenceList _subscriptionTypes;
+    private List<Feed> _subscriptionFeeds;
+    private String _currentFeedType;
 
     /**
-     * Build the Manage View
+     * The test page: the form to choose a user and a feed type, and the feeds of this type
      * 
      * @param request
      *            The HTTP request
      * @return The page
      */
-    @View( value = VIEW_TEST_BROADCAST, defaultView = true )
+    @View( value = VIEW_TEST_BROADCAST, defaultView = true, securityTokenAction = ACTION_UPDATE_USER_SUBSCRIPTIONS )
     public String getTestBroadCastProxy( HttpServletRequest request )
     {
-        Map<String, Object> model = getModel( );
         initSubscriptionFeeds( );
 
-        if ( request.getParameter( PARAMETER_USER_ID ) != null )
+        String strUserId = request.getParameter( PARAMETER_USER_ID );
+
+        if ( StringUtils.isNotBlank( strUserId ) )
         {
-            String userId = request.getParameter( PARAMETER_USER_ID );
-            int subscriptionTypeId = -1;
-            try
-            {
-                subscriptionTypeId = Integer.parseInt( request.getParameter( PARAMETER_SUBSCRIPTION_TYPE ) );
-                _currentFeedType = _subscriptionTypes.get( subscriptionTypeId ).getName( );
-            }
-            catch( NumberFormatException e )
-            {
-                addError( "Invalid subscription type" );
-            }
-
-            try
-            {
-                // List<Subscription> list = BroadcastService.getInstance( ).getUserSubscriptionsAsList( userId,
-                // _subscriptionTypes.get( subscriptionTypeId ).getName( ) );
-
-                List<Subscription> list = null;
-                model.put( MARK_SUBSCRIPTION_LIST, list );
-
-                // String json = BroadcastService.getInstance( ).getUserSubscriptionsAsJson( userId );
-                // model.put( MARK_SUBSCRIPTION_JSON, json );
-
-                model.put( MARK_BROADCASTPROXY, BroadcastService.getInstance( ).getName( ) );
-                model.put( MARK_LAST_USER_ID, userId );
-                model.put( MARK_LAST_SUBSCRIPTION_TYPE_ID, subscriptionTypeId );
-
-            }
-            catch( Exception e )
-            {
-                addError( MSG_ERROR_GET_USER_SUBSCRIPTIONS );
-                AppLogService.error( e.getMessage( ) );
-            }
+            int nSubscriptionTypeId = getSubscriptionTypeId( request );
+            _models.put( MARK_SUBSCRIPTION_LIST, new ArrayList<Subscription>( ) );
+            _models.put( MARK_BROADCASTPROXY, _broadcastService.getName( ) );
+            _models.put( MARK_LAST_USER_ID, strUserId );
+            _models.put( MARK_LAST_SUBSCRIPTION_TYPE_ID, String.valueOf( Math.max( nSubscriptionTypeId, 0 ) ) );
         }
 
-        model.put( MARK_SUBSCRIPTION_TYPE_LIST, _subscriptionTypes );
-        model.put( MARK_SUBSCRIPTION_FEED_LIST, _subscriptionFeeds );
+        _models.put( MARK_SUBSCRIPTION_TYPE_LIST, _subscriptionTypes );
+        _models.put( MARK_SUBSCRIPTION_FEED_LIST, _subscriptionFeeds );
 
-        return getPage( PROPERTY_PAGE_TITLE_BROADCASTPROXY, TEMPLATE_TEST_BROADCASTPROXY, model );
+        return getPage( PROPERTY_PAGE_TITLE_BROADCASTPROXY, TEMPLATE_TEST_BROADCASTPROXY );
     }
 
     /**
-     * Update action
+     * Updates the subscriptions of the user: one feed when the form posted the button "subscribe" or "unsubscribe" of a
+     * feed, every feed of the type otherwise (the checked ones are subscribed)
      * 
      * @param request
      *            The HTTP request
      * @return The page
      */
-    @Action( value = ACTION_UPDATE_USER_SUBSCRIPTIONS )
-    public String doUpdateUserSubscribtions( HttpServletRequest request )
+    @Action( ACTION_UPDATE_USER_SUBSCRIPTIONS )
+    public String doUpdateUserSubscriptions( HttpServletRequest request )
     {
         initSubscriptionFeeds( );
 
+        String strUserId = request.getParameter( PARAMETER_USER_ID );
+
+        if ( StringUtils.isBlank( strUserId ) || getSubscriptionTypeId( request ) < 0 )
+        {
+            addError( MSG_ERROR_SUBSCRIPTION_TYPE, getLocale( ) );
+            return redirectView( request, VIEW_TEST_BROADCAST );
+        }
+
+        try
+        {
+            boolean bResult;
+            String strSubscribe = request.getParameter( PARAMETER_SUBSCRIBE );
+            String strUnsubscribe = request.getParameter( PARAMETER_UNSUBSCRIBE );
+
+            if ( StringUtils.isNotEmpty( strSubscribe ) || StringUtils.isNotEmpty( strUnsubscribe ) )
+            {
+                Subscription sub = new Subscription( );
+                sub.setId( StringUtils.isNotEmpty( strSubscribe ) ? strSubscribe : strUnsubscribe );
+                sub.setActive( StringUtils.isNotEmpty( strSubscribe ) );
+                sub.setUserId( strUserId );
+                sub.setType( _currentFeedType );
+                bResult = _broadcastService.update( sub, ConfigProvider.getConfig( ).getOptionalValue( PROPERTY_ACCOUNT_ID, String.class ).orElse( null ) );
+            }
+            else
+            {
+                bResult = _broadcastService.updateSubscribtions( strUserId, buildSubscriptions( request, strUserId ) );
+            }
+
+            if ( bResult )
+            {
+                addInfo( MSG_SUCCESS_UPDATE_USER_SUBSCRIPTIONS, getLocale( ) );
+            }
+            else
+            {
+                addError( MSG_ERROR_GET_USER_SUBSCRIPTIONS, getLocale( ) );
+            }
+        }
+        catch( Exception e )
+        {
+            addError( MSG_ERROR_GET_USER_SUBSCRIPTIONS, getLocale( ) );
+            AppLogService.error( "Error while updating the subscriptions of a user", e );
+        }
+
+        Map<String, String> mapParameters = new HashMap<>( );
+        mapParameters.put( PARAMETER_USER_ID, strUserId );
+        mapParameters.put( PARAMETER_SUBSCRIPTION_TYPE, request.getParameter( PARAMETER_SUBSCRIPTION_TYPE ) );
+
+        return redirect( request, VIEW_TEST_BROADCAST, mapParameters );
+    }
+
+    /**
+     * Builds the subscriptions of the current feed type from the checkboxes of the form
+     * 
+     * @param request
+     *            The HTTP request
+     * @param strUserId
+     *            the user
+     * @return the subscriptions
+     */
+    private List<Subscription> buildSubscriptions( HttpServletRequest request, String strUserId )
+    {
         List<Subscription> subscriptionsList = new ArrayList<>( );
 
-        if ( request.getParameter( PARAMETER_USER_ID ) != null )
+        for ( Feed feed : _subscriptionFeeds )
         {
-            String userId = request.getParameter( PARAMETER_USER_ID );
-            int subscriptionTypeId = -1;
-            try
+            if ( feed.getType( ).equals( _currentFeedType ) )
             {
-                subscriptionTypeId = Integer.parseInt( request.getParameter( PARAMETER_SUBSCRIPTION_TYPE ) );
-                _currentFeedType = _subscriptionTypes.get( subscriptionTypeId ).getName( );
-            }
-            catch( NumberFormatException e )
-            {
-                addError( "Invalid subscription type" );
-            }
+                Subscription sub = new Subscription( );
+                sub.setId( feed.getId( ) );
+                sub.setActive( false );
+                sub.setUserId( strUserId );
+                sub.setType( feed.getType( ) );
 
-            // Init subscription list with all feeds (checkbox unchecked are not present in request)
-            for ( Feed feed : _subscriptionFeeds )
-            {
-                if ( feed.getType( ).equals( _currentFeedType ) )
+                if ( feed.getData( ) != null )
                 {
-                    // init sub
-                    Subscription sub = new Subscription( );
-                    sub.setId( feed.getId( ) );
-                    sub.setActive( false );
-                    sub.setUserId( userId );
-                    sub.setType( feed.getType( ) );
                     for ( String data : feed.getData( ).keySet( ) )
                     {
                         sub.addDataItem( data, "0" );
                     }
-
-                    subscriptionsList.add( sub );
                 }
-            }
-
-            // Update states of subscription
-            Enumeration enum1 = request.getParameterNames( );
-            while ( enum1.hasMoreElements( ) )
-            {
-                Object obj = enum1.nextElement( );
-                String fieldName = (String) obj;
-
-                // set subscription states
-                if ( fieldName.startsWith( "SUB_" + _currentFeedType + "_" ) )
-                {
-                    String feedId = fieldName.substring( _currentFeedType.length( ) + 5 );
-                    for ( Subscription sub : subscriptionsList )
-                    {
-                        if ( sub.getId( ).equals( feedId ) )
-                            sub.setActive( true );
-                    }
-                }
-
-                // set subscription data state
-                if ( fieldName.startsWith( "DATA_" + _currentFeedType + "_" ) )
-                {
-                    String feedIdAndData = fieldName.substring( _currentFeedType.length( ) + 6 );
-                    String feedId = feedIdAndData.substring( 0, feedIdAndData.indexOf( "_" ) ); // feed id MUST NOT contain underscores
-                    String data = feedIdAndData.substring( feedId.length( ) + 1 );
-
-                    for ( Subscription sub : subscriptionsList )
-                    {
-                        if ( sub.getId( ).equals( feedId ) )
-                        {
-                            sub.addDataItem( data, "1" );
-                        }
-                    }
-                }
-            }
-
-            // update user subscriptions
-            try
-            {
-                boolean result = BroadcastService.getInstance( ).updateSubscribtions( userId, subscriptionsList );
-
-                if ( result )
-                {
-                    addInfo( MSG_SUCCESS_UPDATE_USER_SUBSCRIPTIONS );
-                }
-                else
-                {
-                    addError( MSG_ERROR_GET_USER_SUBSCRIPTIONS );
-                }
-
-            }
-            catch( Exception esub )
-            {
-                addError( MSG_ERROR_GET_USER_SUBSCRIPTIONS );
-                AppLogService.error( esub.getMessage( ) );
+                subscriptionsList.add( sub );
             }
         }
 
-        return getTestBroadCastProxy( request );
+        Enumeration<String> enumNames = request.getParameterNames( );
+
+        while ( enumNames.hasMoreElements( ) )
+        {
+            String fieldName = enumNames.nextElement( );
+
+            if ( fieldName.startsWith( "SUB_" + _currentFeedType + "_" ) )
+            {
+                String feedId = fieldName.substring( _currentFeedType.length( ) + 5 );
+                subscriptionsList.stream( ).filter( sub -> sub.getId( ).equals( feedId ) ).forEach( sub -> sub.setActive( true ) );
+            }
+
+            if ( fieldName.startsWith( "DATA_" + _currentFeedType + "_" ) )
+            {
+                String feedIdAndData = fieldName.substring( _currentFeedType.length( ) + 6 );
+                int nSeparator = feedIdAndData.indexOf( '_' );
+
+                if ( nSeparator > 0 )
+                {
+                    // feed id MUST NOT contain underscores
+                    String feedId = feedIdAndData.substring( 0, nSeparator );
+                    String data = feedIdAndData.substring( nSeparator + 1 );
+                    subscriptionsList.stream( ).filter( sub -> sub.getId( ).equals( feedId ) ).forEach( sub -> sub.addDataItem( data, "1" ) );
+                }
+            }
+        }
+
+        return subscriptionsList;
     }
 
     /**
-     * Subscribe
+     * Reads the feed type of the request and makes it the current one
      * 
      * @param request
      *            The HTTP request
-     * @return The page
+     * @return the index of the type, -1 when the parameter is not a known type
      */
-    @Action( value = ACTION_SUBSCRIBE )
-    public String doSubscribe( HttpServletRequest request )
+    private int getSubscriptionTypeId( HttpServletRequest request )
     {
-        initSubscriptionFeeds( );
+        String strType = request.getParameter( PARAMETER_SUBSCRIPTION_TYPE );
 
-        if ( request.getParameter( PARAMETER_USER_ID ) != null )
+        if ( StringUtils.isNumeric( strType ) )
         {
-            String userId = request.getParameter( PARAMETER_USER_ID );
-            int subscriptionTypeId = -1;
-            try
+            int nType = Integer.parseInt( strType );
+
+            if ( nType < _subscriptionTypes.size( ) )
             {
-                subscriptionTypeId = Integer.parseInt( request.getParameter( PARAMETER_SUBSCRIPTION_TYPE ) );
-                _currentFeedType = _subscriptionTypes.get( subscriptionTypeId ).getName( );
-            }
-            catch( NumberFormatException e )
-            {
-                addError( "Invalid subscription type" );
-            }
-
-            String subscriptionId = request.getParameter( PARAMETER_SUBSCRIPTION_ID );
-
-            Subscription sub = new Subscription( );
-            sub.setId( subscriptionId );
-            sub.setActive( true );
-            sub.setUserId( userId );
-            sub.setType( _subscriptionTypes.get( subscriptionTypeId ).getName( ) );
-
-            // update user subscription
-            try
-            {
-                boolean result = BroadcastService.getInstance( ).update( sub, PROPERTY_ACCOUNT_ID );
-
-                if ( result )
-                {
-                    addInfo( MSG_SUCCESS_UPDATE_USER_SUBSCRIPTIONS );
-                }
-                else
-                {
-                    addError( MSG_ERROR_GET_USER_SUBSCRIPTIONS );
-                }
-
-            }
-            catch( Exception esub )
-            {
-                addError( MSG_ERROR_GET_USER_SUBSCRIPTIONS );
-                AppLogService.error( esub.getMessage( ) );
+                _currentFeedType = _subscriptionTypes.get( nType ).getName( );
+                return nType;
             }
         }
 
-        return getTestBroadCastProxy( request );
+        return -1;
     }
 
     /**
-     * Unsubscribe
-     * 
-     * @param request
-     *            The HTTP request
-     * @return The page
-     */
-    @Action( value = ACTION_UNSUBSCRIBE )
-    public String doUnsubscribe( HttpServletRequest request )
-    {
-        initSubscriptionFeeds( );
-
-        if ( request.getParameter( PARAMETER_USER_ID ) != null )
-        {
-            String userId = request.getParameter( PARAMETER_USER_ID );
-            int subscriptionTypeId = -1;
-            try
-            {
-                subscriptionTypeId = Integer.parseInt( request.getParameter( PARAMETER_SUBSCRIPTION_TYPE ) );
-                _currentFeedType = _subscriptionTypes.get( subscriptionTypeId ).getName( );
-            }
-            catch( NumberFormatException e )
-            {
-                addError( "Invalid subscription type" );
-            }
-
-            String subscriptionId = request.getParameter( PARAMETER_SUBSCRIPTION_ID );
-
-            Subscription sub = new Subscription( );
-            sub.setId( subscriptionId );
-            sub.setActive( false );
-            sub.setUserId( userId );
-            sub.setType( _subscriptionTypes.get( subscriptionTypeId ).getName( ) );
-
-            // update user subscriptions
-            try
-            {
-                boolean result = BroadcastService.getInstance( ).update( sub, PROPERTY_ACCOUNT_ID );
-
-                if ( result )
-                {
-                    addInfo( MSG_SUCCESS_UPDATE_USER_SUBSCRIPTIONS );
-                }
-                else
-                {
-                    addError( MSG_ERROR_GET_USER_SUBSCRIPTIONS );
-                }
-
-            }
-            catch( Exception esub )
-            {
-                addError( MSG_ERROR_GET_USER_SUBSCRIPTIONS );
-                AppLogService.error( esub.getMessage( ) );
-            }
-        }
-
-        return getTestBroadCastProxy( request );
-    }
-
-    /**
-     * init
+     * Loads the feeds of the provider and their types (a provider without feeds gives empty lists)
      */
     private void initSubscriptionFeeds( )
     {
         if ( _subscriptionFeeds == null )
         {
+            List<Feed> listFeeds = _broadcastService.getFeeds( );
+            _subscriptionFeeds = listFeeds != null ? listFeeds : new ArrayList<>( );
             _subscriptionTypes = new ReferenceList( );
-            _subscriptionFeeds = BroadcastService.getInstance( ).getFeeds( );
 
-            Map<String, String> mapTypes = new HashMap<>( );
-            for ( Feed feed : _subscriptionFeeds )
-            {
-                mapTypes.put( feed.getType( ), feed.getType( ) );
-            }
+            Set<String> setTypes = new LinkedHashSet<>( );
+            _subscriptionFeeds.forEach( feed -> setTypes.add( feed.getType( ) ) );
 
             int i = 0;
-            for ( String feedType : mapTypes.keySet( ) )
+
+            for ( String feedType : setTypes )
             {
                 if ( _currentFeedType == null )
+                {
                     _currentFeedType = feedType;
-
+                }
                 _subscriptionTypes.addItem( String.valueOf( i++ ), feedType );
             }
         }
     }
-
 }

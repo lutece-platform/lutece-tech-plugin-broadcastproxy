@@ -33,75 +33,91 @@
  */
 package fr.paris.lutece.plugins.broadcastproxy.service;
 
-
 import org.apache.commons.lang3.StringUtils;
 
 import fr.paris.lutece.portal.service.cache.AbstractCacheableService;
-
+import jakarta.annotation.PostConstruct;
+import jakarta.enterprise.context.ApplicationScoped;
 
 /**
  * 
- * BroadcastCacheService
+ * BroadcastCacheService : keeps the subscriptions of a user, read from the broadcast provider
  *
  */
-public class BroadcastCacheService extends AbstractCacheableService
+@ApplicationScoped
+public class BroadcastCacheService extends AbstractCacheableService<String, String>
 {
-
     private static final String SERVICE_NAME = "broadcastCacheService";
-    private static BroadcastCacheService _singleton;
-    
+
     /**
-     * Init cache
+     * Initialize the cache
      */
-    private BroadcastCacheService ( )
+    @PostConstruct
+    public void init( )
     {
-        initCache( );
+        initCache( SERVICE_NAME, String.class, String.class );
     }
-    
+
     /**
-     * Get instance of BroadcastCacheService
-     * @return instance of broadcastCacheService
+     * {@inheritDoc}
      */
-    public static BroadcastCacheService getInstance ( )
-    {
-        if ( _singleton == null )
-        {
-            _singleton = new BroadcastCacheService( );
-        }
-        
-        return _singleton;
-    }
-    
-    
     @Override
     public String getName( )
     {
         return SERVICE_NAME;
     }
-    
-    public void addUserSubscription (  String strUserId, String strListSubscriptionIds  )
+
+    /**
+     * Add the subscriptions of a user in the cache
+     * 
+     * @param strUserId
+     *            the user id
+     * @param strListSubscriptionIds
+     *            the subscriptions of the user
+     */
+    public void addUserSubscription( String strUserId, String strListSubscriptionIds )
     {
-        if ( StringUtils.isNotEmpty( strListSubscriptionIds ) && getUserSubscriptionIds(  getCacheKey( strUserId ) ) == null )
+        if ( isCacheEnable( ) && StringUtils.isNotEmpty( strListSubscriptionIds ) && getUserSubscriptionIds( strUserId ) == null )
         {
-            putInCache( getCacheKey(strUserId  ), strListSubscriptionIds );
+            put( getCacheKey( strUserId ), strListSubscriptionIds );
         }
     }
-    
-    public void removeUserSubscription (  String strUserId  )
+
+    /**
+     * Remove the subscriptions of a user from the cache
+     * 
+     * @param strUserId
+     *            the user id
+     */
+    public void removeUserSubscription( String strUserId )
     {
-         removeKey( getCacheKey(strUserId  ) );
+        if ( isCacheEnable( ) )
+        {
+            remove( getCacheKey( strUserId ) );
+        }
     }
 
-    public String getUserSubscriptionIds ( String strUserId )
+    /**
+     * Get the subscriptions of a user from the cache
+     * 
+     * @param strUserId
+     *            the user id
+     * @return the subscriptions, null if they are not in the cache
+     */
+    public String getUserSubscriptionIds( String strUserId )
     {
-        return  ( String ) getFromCache( getCacheKey( strUserId ) );
+        return isCacheEnable( ) ? get( getCacheKey( strUserId ) ) : null;
     }
 
+    /**
+     * Build the cache key of a user
+     * 
+     * @param strUserId
+     *            the user id
+     * @return the key
+     */
     private String getCacheKey( String strUserId )
     {
-        StringBuilder sbKey = new StringBuilder( );
-        sbKey.append( "[subscription_user:" ).append( strUserId ).append( "]" );
-        return sbKey.toString( );
+        return "[subscription_user:" + strUserId + "]";
     }
-    
 }

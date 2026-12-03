@@ -1,3 +1,7 @@
+-- liquibase formatted sql
+-- changeset broadcastproxy:create_db_broadcastproxy.sql
+-- preconditions onFail:MARK_RAN onError:WARN
+-- precondition-sql-check expectedResult:0 SELECT COUNT(*) FROM information_schema.tables WHERE table_schema=database() AND table_name='broadcastproxy_subscription_link'
 --
 -- Structure for table broadcastproxy_subscription_link
 --

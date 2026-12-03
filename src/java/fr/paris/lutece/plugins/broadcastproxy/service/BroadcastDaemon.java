@@ -47,6 +47,7 @@ import fr.paris.lutece.plugins.broadcastproxy.business.providers.dolist.DolistCo
 import fr.paris.lutece.portal.service.daemon.Daemon;
 import fr.paris.lutece.portal.service.util.AppLogService;
 import fr.paris.lutece.portal.service.util.AppPropertiesService;
+import jakarta.enterprise.inject.spi.CDI;
 
 /**
  * 
@@ -76,7 +77,7 @@ public class BroadcastDaemon extends Daemon
      */
     private void loadSubscription( String strAccountId )
     {
-        BroadcastService broadcastService = BroadcastService.getInstance( );
+        BroadcastService broadcastService = CDI.current( ).select( BroadcastService.class ).get( );
         String jsonAllSubscriptionsInterest = broadcastService.getAllSubscriptionByGroup( DolistConstants.TYPE_INTEREST, strAccountId );
         String subscriptionsInJson = broadcastService.getAllSubscriptionByGroup( DolistConstants.TYPE_SUBSCRIPTION, strAccountId );
 
@@ -126,7 +127,7 @@ public class BroadcastDaemon extends Daemon
         } catch ( Exception e )
         {
             String strError = "Error occured while building list of all subscription.";
-            AppLogService.error( strError + e.getMessage( ), e );
+            AppLogService.error( strError, e );
         }
     }
 

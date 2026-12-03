@@ -169,7 +169,7 @@ public class DolistAPI
         catch( Exception e )
         {
             String strError = "Error occured while getting Contact ID from '" + strUrl + "' : " + e.getMessage( );
-            AppLogService.error( strError + e.getMessage( ), e );
+            AppLogService.error( strError, e );
             throw new Exception( strError );
         }
 
@@ -218,7 +218,7 @@ public class DolistAPI
         catch( IOException | HttpAccessException e )
         {
             String strError = "Error occured while add/delete user. '" + strUrl + "' : ";
-            AppLogService.error( strError + e.getMessage( ), e );
+            AppLogService.error( strError, e );
             return null;
         }
 
@@ -264,7 +264,7 @@ public class DolistAPI
         catch( IOException e )
         {
             String strError = "Error occured while getting the list of subscriptions names '" + strUrl + "' : " + e.getMessage( );
-            AppLogService.error( strError + e.getMessage( ), e );
+            AppLogService.error( strError, e );
             throw new Exception( strError );
         }
 
@@ -318,7 +318,7 @@ public class DolistAPI
         catch( IOException e )
         {
             String strError = "Error occured while getting Contact subscriptions list from '" + strUrl + "' : " + e.getMessage( );
-            AppLogService.error( strError + e.getMessage( ), e );
+            AppLogService.error( strError, e );
             throw new Exception( strError );
         }
 
@@ -401,7 +401,7 @@ public class DolistAPI
         catch( IOException e )
         {
             String strError = "Error connecting to '" + strUrl + "' : " + e.getMessage( );
-            AppLogService.error( strError + e.getMessage( ), e );
+            AppLogService.error( strError, e );
             throw new Exception( strError );
         }
 
@@ -431,7 +431,7 @@ public class DolistAPI
         }
         catch( HttpAccessException e )
         {
-            AppLogService.error( "Returned Dolist error : " + strResponse );
+            AppLogService.error( "Returned Dolist error : {}", strResponse );
         }
 
         return strResponse;

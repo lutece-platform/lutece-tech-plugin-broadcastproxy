@@ -38,6 +38,7 @@ package fr.paris.lutece.plugins.broadcastproxy.business;
 import fr.paris.lutece.portal.service.plugin.Plugin;
 import fr.paris.lutece.util.ReferenceList;
 import fr.paris.lutece.util.sql.DAOUtil;
+import jakarta.enterprise.context.ApplicationScoped;
 import java.sql.Statement;
 
 import java.util.ArrayList;
@@ -47,7 +48,8 @@ import java.util.Optional;
 /**
  * This class provides Data Access methods for SubscriptionLink objects
  */
-public final class SubscriptionLinkDAO implements ISubscriptionLinkDAO
+@ApplicationScoped
+public class SubscriptionLinkDAO implements ISubscriptionLinkDAO
 {
     // Constants
     private static final String SQL_QUERY_SELECT = "SELECT id_subscription_link, label, pictogramme, description, frequency, subscription_group, group_id, subscription_id, interest_id, enabled FROM broadcastproxy_subscription_link WHERE id_subscription_link = ?";
@@ -279,7 +281,6 @@ public final class SubscriptionLinkDAO implements ISubscriptionLinkDAO
 		            subscriptionLinkList.add( subscriptionLink );
 		        }
 		
-		        daoUtil.free( );
 		        
 	        }
 	    }
