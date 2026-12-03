@@ -1,128 +1,55 @@
-<@box>
-    <@boxHeader title='#i18n{broadcastproxy.pageTitle}' boxTools=false>
-            <@messages errors=errors />
-            <@messages infos=infos />
-    </@boxHeader>
-
-    <@boxBody>    
-    <@row>
-    <@columns>
-	<div class="container">
-            
-        </div>
-        <div class="container">
-            <h3 class="heading-title">#i18n{broadcastproxy.listUserSubscriptionsTitle}</h3>
-            <@tform class='form-horizontal' action='jsp/admin/plugins/broadcastproxy/ManageBroadcastProxy.jsp' id='form_broadcastproxy'>
-            <!-- input type="hidden" name="plugin_name" value="broadcastproxy" -->
-            <fieldset>
-                <@formGroup labelFor="user_id" labelKey="user id : " helpKey="" >
-                    <@input type="text" id="user_id" name="user_id" value="${last_user_id!''}"  maxlength=255 tabIndex="1" />
-                </@formGroup>
-                <@formGroup labelFor="subscription_type" labelKey="Type : " helpKey=""  >
-                    <@select name="subscription_type"  items=subscription_types default_value="${last_subscription_type_id!'0'}"/>		
-                </@formGroup>
-                
-                <@formGroup>
-                        <@button name='action_home' type='submit' tabIndex='7' title='#i18n{portal.util.labelOk}' />
-                </@formGroup>
-                </fieldset>
-            </@tform>
-            
-            <#if last_user_id?? >
-            
-            <@tform class='form-horizontal' action='jsp/admin/plugins/broadcastproxy/ManageBroadcastProxy.jsp' id='form_broadcastproxy'>
-            <input type="hidden" id="user_id" name="user_id" value="${last_user_id!''}" />
-            <input type="hidden" name="subscription_type" value="${last_subscription_type_id!'0'}" />
-            
-                <@formGroup>
-            
-            
-            Subscription list for ${last_user_id!''} (${broadcastproxy!'?'}) :<br>
-            
-                        <#if !subscription_list?? >No subscriptions<br><br></#if>
-                        
-                        <#assign current_feed_type = subscription_types[ last_subscription_type_id!'0'?number ].getName( ) >
-                        
-                        <ul>
-                        <#list subscription_feeds as feed >
-                        <#if feed.type = current_feed_type >
-                            
-                            <#assign activeSub = false >
-                            
-                            <#if subscription_list?hasContent >
-                            <#list subscription_list as sub>
-                                <#if sub.id = feed.id >
-                                    <#assign userSub = sub >
-                                    <#assign activeSub = userSub.isActive( ) >
-                                    <#if sub.data?hasContent>
-                                        <#assign userSubData = sub.data?keys >
-                                    </#if>
-                                </#if>
-                            </#list>
-                            </#if>
-                            
-                            <li>
-                                <input type="checkbox" name="SUB_${feed.type}_${feed.id}" <#if activeSub >checked="checked"</#if> />   
-                                    ${feed.name}
-
-                                <#if activeSub >
-                                    <a href="jsp/admin/plugins/broadcastproxy/ManageBroadcastProxy.jsp?action=unsubscribe&user_id=${last_user_id!''}&subscription_id=${feed.id}&subscription_type=${last_subscription_type_id!''}" > &gt; Unsubscribe</a></li>
-                                <#else >
-                                    <a href="jsp/admin/plugins/broadcastproxy/ManageBroadcastProxy.jsp?action=subscribe&user_id=${last_user_id!''}&subscription_id=${feed.id}&subscription_type=${last_subscription_type_id!''}" > &gt; Subscribe</a></li>
-                                </#if>
-
-                                <#if feed.data?hasContent && 0 < feed.data?size >
-                                    themes : <br>
-                                    <#assign refThemeList = feed.data?keys />
-
-                                    <ul>
-                                    <#list refThemeList as theme >
-                                        <li> 
-                                            <#assign check="">
-                                            <#if userSubData?hasContent>
-                                            <#list userSubData as activeTheme>
-                                                <#if activeTheme == theme >
-                                                    <#assign check="checked=checked">
-                                                </#if>
-                                            </#list>
-                                            </#if>
-                                            
-                                            <input type="checkbox" name="DATA_${feed.type}_${feed.id}_${theme}" ${check} /> 
-                                            ${feed.data[theme]}
-                                        </li>
-                                    </#list>
-                                    </ul>
-
-                                </#if>
-                            </li>
-                        
-                        
-                              
-                        </#if>
-                        </#list>    
-                        <br>
-                        
-                </@formGroup>
-
-                <#if last_subscription_type_id?? >
-                <@formGroup>
-                        <@button name='action_updateUserSubscriptions' type='submit' tabIndex='7' title='#i18n{portal.util.labelModify}' />
-                </@formGroup>
-                </#if>
-                        
-                <#if subscription_json?? >
-                    JSON<br>
-                    <textarea rows="5" cols="60">${subscription_json}</textarea>
-                </#if>
-            </fieldset>
-            </@tform>
-                        
-            </#if>
-        </div>
-	
-  </@columns>
-</@row>
-
-</@boxBody>
-</@box>
-                                        
+<@pageContainer>
+	<@pageColumn>
+		<@pageHeader title='#i18n{broadcastproxy.pageTitle}' />
+		<@messages infos=infos![] errors=errors![] warnings=warnings![] />
+		<@tform type='horizontal' method='get' name='search_user' action='jsp/admin/plugins/broadcastproxy/ManageBroadcastProxy.jsp' boxed=true>
+			<@input type='hidden' name='view' value='testBroadCast' />
+			<@formGroup labelFor='user_id' labelKey='#i18n{broadcastproxy.manage_broadcastproxy.labelUserId}' mandatory=true>
+				<@input type='text' id='user_id' name='user_id' value='${last_user_id!}' maxlength=255 mandatory=true />
+			</@formGroup>
+			<@formGroup labelFor='subscription_type' labelKey='#i18n{broadcastproxy.manage_broadcastproxy.labelType}'>
+				<#if subscription_types?has_content>
+					<@select name='subscription_type' id='subscription_type' items=subscription_types default_value='${last_subscription_type_id!"0"}' />
+				<#else>
+					<@p>#i18n{broadcastproxy.manage_broadcastproxy.noFeedType}</@p>
+				</#if>
+			</@formGroup>
+			<@formGroup>
+				<@button type='submit' buttonIcon='search' color='primary' title='#i18n{portal.util.labelSearch}' />
+			</@formGroup>
+		</@tform>
+		<#if last_user_id?? && subscription_types?has_content>
+			<#assign current_feed_type = subscription_types[ last_subscription_type_id?number ].name />
+			<@tform type='horizontal' name='update_subscriptions' action='jsp/admin/plugins/broadcastproxy/ManageBroadcastProxy.jsp' boxed=true>
+				<@input type='hidden' name='user_id' value='${last_user_id}' />
+				<@input type='hidden' name='subscription_type' value='${last_subscription_type_id}' />
+				<@input type='hidden' name='action' value='updateUserSubscriptions' />
+				<@p class='fw-bold'>#i18n{broadcastproxy.manage_broadcastproxy.subscriptionsOf} ${last_user_id} (${broadcastproxy!'?'})</@p>
+				<#list subscription_feeds?filter( f -> f.type == current_feed_type ) as feed>
+					<#assign activeSub = false />
+					<#list subscription_list![] as sub>
+						<#if sub.id == feed.id><#assign activeSub = sub.isActive( ) /></#if>
+					</#list>
+					<@formGroup>
+						<@checkBox orientation='switch' value='true' name='SUB_${feed.type}_${feed.id}' id='SUB_${feed.type}_${feed.id}' labelKey='${feed.name}' checked=activeSub />
+						<#if feed.data?? && feed.data?has_content>
+							<#list feed.data?keys as theme>
+								<@checkBox orientation='switch' value='true' name='DATA_${feed.type}_${feed.id}_${theme}' id='DATA_${feed.type}_${feed.id}_${theme}' labelKey='${feed.data[theme]}' />
+							</#list>
+						</#if>
+						<#if activeSub>
+							<@button type='submit' name='unsubscribe' value='${feed.id}' color='light' title='#i18n{broadcastproxy.unsubscribeTitle}' />
+						<#else>
+							<@button type='submit' name='subscribe' value='${feed.id}' color='light' title='#i18n{broadcastproxy.subscribeTitle}' />
+						</#if>
+					</@formGroup>
+				<#else>
+					<@empty title='#i18n{broadcastproxy.manage_broadcastproxy.noFeed}' subtitle=' ' iconName='rss' />
+				</#list>
+				<@formGroup>
+					<@button type='submit' name='action_updateUserSubscriptions' buttonIcon='device-floppy' color='primary' title='#i18n{portal.util.labelModify}' />
+				</@formGroup>
+			</@tform>
+		</#if>
+	</@pageColumn>
+</@pageContainer>

@@ -82,11 +82,9 @@ public class DolistProvider implements IBroadcastProvider
     private Map<String, String> _subscriptionsMapIdName = new HashMap<>( );
     
     /**
-     * Constructor
-     * 
-     * @throws Exception
+     * Constructor (called by the CDI producer of the plugin)
      */
-    private DolistProvider( ) throws Exception
+    public DolistProvider( )
     {
         _dolistAPI = new DolistAPI( );
     }
@@ -142,7 +140,7 @@ public class DolistProvider implements IBroadcastProvider
         }
         catch( Exception e )
         {
-            AppLogService.error( "An error occured while updating subscriptions : " + e.getMessage( ) );
+            AppLogService.error( "An error occured while updating subscriptions : {}", e.getMessage( ) );
             return false;
         }
 
@@ -185,7 +183,7 @@ public class DolistProvider implements IBroadcastProvider
         }
         catch( Exception e )
         {
-            AppLogService.error( "An error occured while updating subscriptions : " + e.getMessage( ) );
+            AppLogService.error( "An error occured while updating subscriptions : {}", e.getMessage( ) );
             return false;
         }
 
@@ -245,7 +243,7 @@ public class DolistProvider implements IBroadcastProvider
         }
         catch ( Exception e )
         {
-            AppLogService.error( "Error occured while getting all subscriptions.", e.getMessage( ) );
+            AppLogService.error( "Error occured while getting all subscriptions. : {}", e.getMessage( ) );
         }
         return strAllSubscription;
     }
@@ -263,7 +261,7 @@ public class DolistProvider implements IBroadcastProvider
         }
         catch( Exception e )
         {
-            AppLogService.error( "An error occured while updating subscriptions : " + e.getMessage( ) );
+            AppLogService.error( "An error occured while updating subscriptions : {}", e.getMessage( ) );
             return null;
         }
 
@@ -341,7 +339,7 @@ public class DolistProvider implements IBroadcastProvider
         catch( Exception e )
         {
             String strError = "Error occured while mapping Ids and Names of subscriptions.";
-            AppLogService.error( strError + e.getMessage( ), e );
+            AppLogService.error( strError, e );
         }
     }
 
@@ -397,7 +395,7 @@ public class DolistProvider implements IBroadcastProvider
         catch( Exception e )
         {
             String strError = "Error occured while mapping Ids and Names of subscriptions.";
-            AppLogService.error( strError + e.getMessage( ), e );
+            AppLogService.error( strError, e );
         }
     }
     
@@ -453,7 +451,7 @@ public class DolistProvider implements IBroadcastProvider
         }
         catch (Exception e)
         {
-            AppLogService.error( "Error occured while getting the list of user subscriptions ids :", e.getMessage( ) );
+            AppLogService.error( "Error occured while getting the list of user subscriptions ids : {}", e.getMessage( ) );
         }
         
         return jsonLsit;
