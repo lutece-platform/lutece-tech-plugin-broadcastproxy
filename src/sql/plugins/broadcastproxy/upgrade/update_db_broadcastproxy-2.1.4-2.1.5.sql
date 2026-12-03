@@ -1,3 +1,7 @@
+-- liquibase formatted sql
+-- changeset broadcastproxy:update_db_broadcastproxy-2.1.4-2.1.5.sql
+-- preconditions onFail:MARK_RAN onError:WARN
+-- precondition-sql-check expectedResult:0 SELECT COUNT(*) FROM broadcastproxy_subscription_link WHERE subscription_group='Arrondissement'
 INSERT INTO broadcastproxy_subscription_link (label, pictogramme, description, subscription_group, group_id, subscription_id, enabled) VALUES
 ( 'Paris Centre', '', 'Actualités de l''arrondissement Paris Centre', 'Arrondissement', 100, 100, '1'),
 ( 'Paris 5', '', 'Actualités de l''arrondissement Paris 5', 'Arrondissement', 100, 105, '1'),

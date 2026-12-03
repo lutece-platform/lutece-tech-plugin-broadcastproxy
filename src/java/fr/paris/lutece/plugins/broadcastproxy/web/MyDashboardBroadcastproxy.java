@@ -33,90 +33,66 @@
  */
 package fr.paris.lutece.plugins.broadcastproxy.web;
 
-import java.util.ArrayList;
 import java.util.HashMap;
-import java.util.List;
 import java.util.Locale;
 import java.util.Map;
-
-import javax.servlet.http.HttpServletRequest;
-
-import org.apache.commons.lang3.StringUtils;
 
 import fr.paris.lutece.plugins.broadcastproxy.business.SubscriptionLinkHome;
 import fr.paris.lutece.plugins.broadcastproxy.service.BroadcastService;
 import fr.paris.lutece.plugins.mydashboard.service.MyDashboardComponent;
-import fr.paris.lutece.portal.service.fileimage.FileImagePublicService;
 import fr.paris.lutece.portal.service.i18n.I18nService;
+import fr.paris.lutece.portal.service.security.ISecurityTokenService;
 import fr.paris.lutece.portal.service.security.LuteceUser;
 import fr.paris.lutece.portal.service.security.SecurityService;
 import fr.paris.lutece.portal.service.template.AppTemplateService;
-import fr.paris.lutece.portal.service.util.AppPropertiesService;
-import fr.paris.lutece.portal.util.mvc.utils.MVCMessage;
 import fr.paris.lutece.portal.web.l10n.LocaleService;
-import fr.paris.lutece.util.ErrorMessage;
 import fr.paris.lutece.util.html.HtmlTemplate;
+import jakarta.enterprise.context.ApplicationScoped;
+import jakarta.inject.Inject;
+import jakarta.inject.Named;
+import jakarta.servlet.http.HttpServletRequest;
 
+/**
+ * Dashboard component listing the newsletters and alerts the user can subscribe to
+ */
+@ApplicationScoped
+@Named( MyDashboardBroadcastproxy.MYDASHBOARD_BROADCASTPROXY_ID )
 public class MyDashboardBroadcastproxy extends MyDashboardComponent
 {
-    /**
-     * 
-     */
-    private static final long serialVersionUID = 1L;
+    /** Id of the component, kept from v7 (the users' dashboard configuration refers to it) */
+    public static final String MYDASHBOARD_BROADCASTPROXY_ID = "broadcastproxy.myDashboard";
 
-    // PROPERTIES
+    /** Mark of the token the page sends with each update of the subscriptions */
+    public static final String MARK_UPDATE_TOKEN = "update_subscriptions_token";
+
+    private static final long serialVersionUID = 1L;
     private static final String PROPERTY_MYDASHBOARD_DESCRIPTION = "broadcastproxy.component.broadcastproxy.description";
-    // Markers
     private static final String MARK_BROADCASTPROXY = "broadcastproxy";
     private static final String MARK_LUTECE_USER = "user";
-    private static final String MARK_INFOS = "infos";
     private static final String MARK_LIST_SUBSCRIPTIONS = "listSubscriptions";
-
-    // instance variables
-    private List<ErrorMessage> _listInfos = new ArrayList<>( );
-
-    // constants
-    private static final String MYDASHBOARD_BROADCASTPROXY_ID = "broadcastproxy.myDashboard";
-    private static final String KEY_USER_INFO_MAIL = "broadcastproxy.userInfoKeys.mail";
-
-    // Templates
     private static final String TEMPLATE_DASHBOARD = "skin/plugins/mydashboard/modules/broadcastproxy/broadcastproxy_mydashboard.html";
 
-    // SESSION DATA
-    private LuteceUser _luteceUser;
+    @Inject
+    private transient BroadcastService _broadcastService;
 
+    @Inject
+    private transient ISecurityTokenService _securityTokenService;
+
+    /**
+     * {@inheritDoc}
+     */
     @Override
     public String getDashboardData( HttpServletRequest request )
     {
-        _listInfos.clear( );
         Map<String, Object> model = new HashMap<>( );
+        LuteceUser luteceUser = SecurityService.isAuthenticationEnable( ) ? SecurityService.getInstance( ).getRegisteredUser( request ) : null;
 
-        if ( SecurityService.isAuthenticationEnable( ) )
+        if ( luteceUser != null )
         {
-            _luteceUser = SecurityService.getInstance( ).getRegisteredUser( request );
-            if ( _luteceUser != null )
-            {
-                model.put( MARK_LUTECE_USER, _luteceUser );
-            }
-        }
-
-        if ( _luteceUser != null )
-        {
-            String userMail = _luteceUser.getEmail( );
-            if ( StringUtils.isBlank( userMail ) )
-            {
-                String mailUserInfoKey = AppPropertiesService.getProperty( KEY_USER_INFO_MAIL );
-                if ( !StringUtils.isBlank( mailUserInfoKey ) )
-                {
-                    userMail = _luteceUser.getUserInfo( mailUserInfoKey );
-                }
-            }
-            FileImagePublicService.init( );
-            BroadcastService broadcastService = BroadcastService.getInstance( );
-            model.put( MARK_BROADCASTPROXY, broadcastService.getName( ) );
+            model.put( MARK_LUTECE_USER, luteceUser );
+            model.put( MARK_BROADCASTPROXY, _broadcastService.getName( ) );
             model.put( MARK_LIST_SUBSCRIPTIONS, SubscriptionLinkHome.getSubscriptionLinksList( ) );
-            
-            model.put( MARK_INFOS, _listInfos );
+            model.put( MARK_UPDATE_TOKEN, _securityTokenService.getToken( request, BroadcastproxyXPage.ACTION_UPDATE_USER_SUBSCRIPTIONS ) );
         }
 
         HtmlTemplate t = AppTemplateService.getTemplate( TEMPLATE_DASHBOARD, LocaleService.getUserSelectedLocale( request ), model );
@@ -124,39 +100,21 @@ public class MyDashboardBroadcastproxy extends MyDashboardComponent
         return t.getHtml( );
     }
 
+    /**
+     * {@inheritDoc}
+     */
     @Override
     public String getComponentId( )
     {
         return MYDASHBOARD_BROADCASTPROXY_ID;
     }
 
+    /**
+     * {@inheritDoc}
+     */
     @Override
     public String getComponentDescription( Locale locale )
     {
         return I18nService.getLocalizedString( PROPERTY_MYDASHBOARD_DESCRIPTION, locale );
-    }
-
-    /**
-     * Add an info message
-     * 
-     * @param strMessage
-     *            The message
-     */
-    protected void addInfo( String strMessage )
-    {
-        _listInfos.add( new MVCMessage( strMessage ) );
-    }
-
-    /**
-     * Add an info message
-     * 
-     * @param strMessageKey
-     *            The message key
-     * @param locale
-     *            The locale
-     */
-    protected void addInfo( String strMessageKey, Locale locale )
-    {
-        _listInfos.add( new MVCMessage( I18nService.getLocalizedString( strMessageKey, locale ) ) );
     }
 }

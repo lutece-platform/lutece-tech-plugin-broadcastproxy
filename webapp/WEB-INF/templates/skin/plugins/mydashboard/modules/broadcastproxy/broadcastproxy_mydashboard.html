@@ -1,205 +1,128 @@
-<style >
-a.updateUserSubscriptions {
-	color:white  !important;
-}
-.modalLoading {
-    display:    none;
-    position:   fixed;
-    z-index:    1000;
-    top:        0;
-    left:       0;
-    height:     100%;
-    width:      100%;
-    background: rgba( 255, 255, 255, .8 ) 
-                url('images/loading.gif') 
-                50% 50% 
-                no-repeat;
-}
-
-body.loading .modalLoading {
-    overflow: hidden;   
-}
-
-body.loading .modalLoading {
-    display: block;
-}
-
-.hide {
-display:none;
-}
-
-.custom-control-input:checked ~ .custom-control-label::before {
-background-color: #28a745;
-border-color: #28a745;
-}
-</style>
-
-<section class="subscriptions mt-3">
-	<div class="container px-5 py-3 subscriptionGroup" id="subscriptionsDiv">    		
-		<h2 class='main-color'>Mes abonnements</h2><br/>
-		<#if listSubscriptions??>
-		<div class="row">
-			<#list listSubscriptions as sub>
-				<#if sub.enabled && sub.group == 'Newsletters'>
-					<div class="col-md-6">
-						<div class="SubscriptionDiv">
-							<div class="custom-control custom-switch">
-								<input type="checkbox" class="custom-control-input subscriptionSwitch subscriptionCheckBox sub-${(sub.subscriptionId)!}" 
-								name="${(sub.label)!}" id="${(sub.subscriptionId)!}" subtype="NEWSLETTER" groupname="${(sub.label)!}" data-size="large" 
-								data-on="success" data-off="warning" aria-describedby="label-${(sub.code)!}" onchange="onChange(this)">
-								<label for="${(sub.subscriptionId)!}" class="custom-control-label">
-									<span class="h3">${(sub.label)!}</span>
-								</label>
-							</div>
-							<p class="py-2 font-m-light" id="label-"${(sub.label)!}'="">${(sub.description)!}
-							<br>
-								<br> Fréquence : ${(sub.frequency)!}</p>
-						</div>
-					</div>
-				</#if>
+<#if user??>
+<@cSection class='subscriptions mt-3'>
+	<@cContainer id='broadcastproxy-subscriptions' params={ 'data-token': update_subscriptions_token!'', 'data-msg-load-error': '#i18n{broadcastproxy.dashboard.errorLoad}', 'data-msg-update-error': '#i18n{broadcastproxy.dashboard.errorUpdate}', 'data-label-district': '#i18n{broadcastproxy.dashboard.labelDistrict}' }>
+		<@cTitle level=2>#i18n{broadcastproxy.myDashboard.title}</@cTitle>
+		<@cAlert type='danger' class='d-none' params={ 'data-role': 'error' } />
+		<#assign groups = [] />
+		<#list listSubscriptions![] as sub>
+			<#if sub.enabled && sub.group != 'Arrondissement' && !groups?seq_contains( sub.group )><#assign groups = groups + [ sub.group ] /></#if>
+		</#list>
+		<#list groups as group>
+			<@cTitle level=3 class='h4 mt-3'>${group}</@cTitle>
+			<@cRow>
+			<#list listSubscriptions?filter( s -> s.enabled && s.group == group ) as sub>
+				<@cCol cols='12 col-md-6' class='mb-3'>
+					<@cCheckbox name='subscription_${sub.subscriptionId}' id='subscription_${sub.subscriptionId}' class='form-check form-switch' label='${sub.label!}' disabled=true params={ 'data-subscription-id': sub.subscriptionId?c, 'data-account': 'default' } />
+					<#if sub.description?has_content><@cText class='small mb-0'>${sub.description}</@cText></#if>
+					<#if sub.frequency?has_content><@cText class='small text-muted'>#i18n{broadcastproxy.dashboard.labelFrequency} ${sub.frequency}</@cText></#if>
+				</@cCol>
 			</#list>
-			<div class="container subscriptionsTypeDiv" id="div_subscription_typeALERT">
-				<br>
-				<h3 class="h2 main-color">Mes alertes</h3>
-				<p class="py-2 font-m-light" id="label-" alert'="">
-					Abonnez-vous aux sujets qui vous interessent et soyez alertés par mail
-					lorsqu'une information importante est lancée : dates d'inscriptions,
-					résultats du vote du budget participatif, nouvelle réglementation,
-					etc...<br> <br> Ces notifications vous sont adressées par
-					mail et/ou sms selon votre choix et selon l'actualité.
-				</p>
-				<#if listSubscriptions??>
-				<div class="row">
-					<#list listSubscriptions as sub>
-					<#if sub.enabled && sub.group == 'Alertes'>
-					<div class="col-md-6">
-						<div class="SubscriptionDiv">
-							<div class="custom-control custom-switch">
-								<input type="checkbox"
-									class="custom-control-input subscriptionSwitch subscriptionCheckBox sub-${(sub.subscriptionId)!}"
-									name="${(sub.label)!}" id="${(sub.subscriptionId)!}" subtype="ALERT"
-									groupname="${(sub.label)!}" data-size="large" data-on="success"
-									data-off="warning" aria-describedby="label-${(sub.code)!}"
-									onchange="onChange(this)">
-									<label for="${(sub.subscriptionId)!}" class="custom-control-label"> <span class="h3">${(sub.label)!}</span>
-								</label>
-							</div>
-						</div>
-					</div>
-					</#if>
-					</#list>
-				</div>
-				</#if>
-			</div>
-		</div>
-		</#if>
-		<@messages errors=errors />
-		<@messages infos=infos />		
-	</div>
-</section>
-
-
-<div class="modalLoading"><!-- modal loading splash screen while waiting ajax calls --> </div>
-
-<!-- update subscriptions -->
-<script  type="text/javascript" >
-    
-var urlUpdateSubscriptions  = "jsp/site/Portal.jsp?page=broadcastproxyMyDashboard&action=updateUserSubscriptions";
-
-//Ajax call
-function push ( json ) {
-      $.ajax({
-    	  type: "POST",
-          url: urlUpdateSubscriptions,
-          dataType: "json",
-          contentType: "application/json",
-	  beforeSend: function() { 
-          	// start loading screen
-		$("body").addClass("loading"); 
-	  },
-          complete:function(){  
-		// hide loading screen
-		$("body").removeClass("loading");
-	  },
-          success: function(data, e, f){      
-              if (data.status !== "OK")
-               {
-                  alert( "Un problÃ¨me est survenu lors de la mise Ã  jour des abonnements : " + data.result);
-              }
-          },
-          failure: function(errMsg) {
-              alert( "Un problÃ¨me est survenu lors de la mise Ã  jour des abonnements : " + errMsg.result);
-          },            
-          error:  function (jqXHR, timeout, message) {
-              var contentType = jqXHR.getResponseHeader("Content-Type");
-              if (jqXHR.status === 200 && contentType.toLowerCase().indexOf("text/html") >= 0) {
-                  // assume that our login has expired - reload our current page
-                  window.location.reload(true);
-              }
-          },
-	    
-          data: JSON.stringify(json)
-      });
-}
-
-function onChange(element) {
-	var jsonSub = {
-    	"id": $( element ).attr( "id" ),
-    	"active": false,
-    	"account": "default"
-    }
-	
-	if( $(element).is(':checked') ){
-		jsonSub.active = true;
+			</@cRow>
+		<#else>
+			<@cText>#i18n{broadcastproxy.dashboard.noSubscription}</@cText>
+		</#list>
+		<@cBlock class='d-none' params={ 'data-role': 'districts' }>
+			<@cTitle level=3 class='h4 mt-3'>#i18n{broadcastproxy.dashboard.districtsTitle}</@cTitle>
+			<@cRow params={ 'data-role': 'district-list' } />
+		</@cBlock>
+	</@cContainer>
+</@cSection>
+<script>
+( function( ) {
+	const root = document.getElementById( 'broadcastproxy-subscriptions' );
+	if ( !root ) {
+		return;
 	}
-	
-	push( jsonSub );
-}
+	const URL_PAGE = 'jsp/site/Portal.jsp?page=broadcastproxyMyDashboard';
+	let token = root.dataset.token;
 
-var urlGetUserSubscriptions  = "jsp/site/Portal.jsp?page=broadcastproxyMyDashboard&action=getUserSubscriptions";
+	function showError( message ) {
+		const alert = root.querySelector( '[data-role="error"]' );
+		( alert.querySelector( '.alert-text' ) || alert ).textContent = message;
+		alert.classList.remove( 'd-none' );
+	}
 
-//on page load event do ...
-$(function() {
-  // ajax  call
-  $("#subscriptionsDiv").hide();
-  $.ajax({
-	  type: "GET",
-	  url: urlGetUserSubscriptions,
-	  dataType: "json",
-	  contentType: "application/json",	  
-      success: function(data){ 
-    	  if ( data.status === "OK" ) {
-    		  var user_subscriptions = JSON.parse(data.result) ;		  
-        	  if (user_subscriptions !== null && user_subscriptions.length > 0 && user_subscriptions !== undefined) {          		  
-       		     for ( let i=0; i < user_subscriptions.length ; i++) {
-       		    	 if( user_subscriptions[i] !== null &&  user_subscriptions[i] !== undefined){
-       		  	     	$(".sub-" + user_subscriptions[i].id ).prop("checked", true );
-       		    	 }
-       		  	} 
-       		   $("#subscriptionsDiv").show();
-        	  }
-        	  else {
-        		  let errorMsg = "<div class='alert alert-danger'><p class='fa fa-solid fa-warning'>   Vos abonnements sont temporairement indisponibles.</p></div>"
-        		  $('#subscriptionsDiv').append( errorMsg ).append( "<br/>" );
-        	  }
-    	  }
-    	  else if ( data.status === "ERROR" ) {
-    		  let errorMsg = "<div class='alert alert-danger'><p class='fa fa-solid fa-warning'>   ERREUR : " + data.errorCode + "</p></div>";
-    		  $('#subscriptionsDiv').append( errorMsg ).append( "<br/>" );
-    	  }    	  
-      },
-      failure: function(errMsg) {
-		  let errorMsg = "<div class='alert alert-danger'><p class='fa fa-solid fa-warning'>   Un problÃ¨me est survenu lors du chargement de vos abonnements : " 
-		  		+ errMsg.result + "</p></div>";
-		  $('#subscriptionsDiv').append( errorMsg ).append( "<br/>" );
-      },            
-      error:  function (jqXHR, timeout, message) {
-          var contentType = jqXHR.getResponseHeader("Content-Type");
-          if (jqXHR.status === 200 && contentType.toLowerCase().indexOf("text/html") >= 0) {
-              // assume that our login has expired - reload our current page
-              window.location.reload(true);
-          }
-      }
-   });
- });
+	// One update: the token is used once, the response gives the next one
+	async function push( input, subscription ) {
+		input.disabled = true;
+		try {
+			const response = await fetch( URL_PAGE + '&action=updateUserSubscriptions&_csrftoken=' + encodeURIComponent( token ), {
+				method: 'POST',
+				headers: { 'Content-Type': 'application/json' },
+				body: JSON.stringify( subscription )
+			} );
+			const data = await response.json( );
+			if ( data.status !== 'OK' ) {
+				throw new Error( data.errorCode );
+			}
+			token = data.result.token;
+			input.disabled = false;
+		} catch ( e ) {
+			// the token is spent: the page must be reloaded before another update
+			input.checked = !input.checked;
+			root.querySelectorAll( 'input[data-account]' ).forEach( i => i.disabled = true );
+			showError( root.dataset.msgUpdateError );
+		}
+	}
+
+	function bind( input ) {
+		input.addEventListener( 'change', ( ) => push( input, {
+			id: input.dataset.subscriptionId || null,
+			active: input.checked,
+			account: input.dataset.account
+		} ) );
+	}
+
+	function addDistrict( district ) {
+		const col = document.createElement( 'div' );
+		col.className = 'col-12 col-md-4 mb-2';
+		const wrapper = document.createElement( 'div' );
+		wrapper.className = 'form-check form-switch';
+		const input = document.createElement( 'input' );
+		input.type = 'checkbox';
+		input.className = 'form-check-input';
+		input.id = 'district_' + district.name;
+		input.dataset.account = district.name;
+		input.checked = district.subscription === true;
+		const label = document.createElement( 'label' );
+		label.className = 'form-check-label';
+		label.htmlFor = input.id;
+		label.textContent = root.dataset.labelDistrict + ' ' + district.name.replace( 'PARIS_', '' );
+		wrapper.append( input, label );
+		col.append( wrapper );
+		root.querySelector( '[data-role="district-list"]' ).append( col );
+		bind( input );
+	}
+
+	async function load( ) {
+		try {
+			const response = await fetch( URL_PAGE + '&view=getUserSubscriptions', { headers: { 'Accept': 'application/json' } } );
+			const data = await response.json( );
+			if ( data.status !== 'OK' ) {
+				throw new Error( data.errorCode );
+			}
+			for ( const item of JSON.parse( data.result ) ) {
+				( item.newsletters || [ ] ).forEach( sub => {
+					const input = root.querySelector( 'input[data-subscription-id="' + sub.id + '"]' );
+					if ( input ) {
+						input.checked = true;
+					}
+				} );
+				if ( item.arrondissements && item.arrondissements.length > 0 ) {
+					item.arrondissements.forEach( addDistrict );
+					root.querySelector( '[data-role="districts"]' ).classList.remove( 'd-none' );
+				}
+			}
+			root.querySelectorAll( 'input[data-subscription-id]' ).forEach( input => {
+				input.disabled = false;
+				bind( input );
+			} );
+		} catch ( e ) {
+			showError( root.dataset.msgLoadError );
+		}
+	}
+
+	load( );
+} )( );
 </script>
+</#if>

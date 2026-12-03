@@ -41,23 +41,26 @@ import org.json.simple.JSONObject;
 import fr.paris.lutece.plugins.broadcastproxy.business.Feed;
 import fr.paris.lutece.plugins.broadcastproxy.business.IBroadcastProvider;
 import fr.paris.lutece.plugins.broadcastproxy.business.Subscription;
-import fr.paris.lutece.portal.service.init.LuteceInitException;
-import fr.paris.lutece.portal.service.spring.SpringContextService;
 import fr.paris.lutece.portal.service.util.AppLogService;
+import jakarta.annotation.PostConstruct;
+import jakarta.enterprise.context.ApplicationScoped;
+import jakarta.inject.Inject;
+import jakarta.inject.Named;
 
+@ApplicationScoped
 public class BroadcastService
 {
-
-    private static final String BEAN_BROADCAST_PROVIDER = "broadcastproxy.provider";
-
-    private static IBroadcastProvider _broadcastProvider;
-    private static BroadcastService _instance;
+    @Inject
+    @Named( BroadcastProxyBeansProducer.BEAN_BROADCAST_PROVIDER )
+    private IBroadcastProvider _broadcastProvider;
 
     /**
-     * Private constructor
+     * Log the provider in use
      */
-    private BroadcastService( )
+    @PostConstruct
+    void init( )
     {
+        AppLogService.info( "BroadcastProvider loaded : {}", _broadcastProvider.getName( ) );
     }
 
     /**
@@ -68,37 +71,6 @@ public class BroadcastService
     public String getName( )
     {
         return _broadcastProvider.getName( );
-    }
-
-    /**
-     * Get the unique instance of the Security Service
-     *
-     * @return The instance
-     */
-    public static synchronized BroadcastService getInstance( )
-    {
-        if ( _instance == null )
-        {
-            _instance = new BroadcastService( );
-            _instance.init( );
-        }
-
-        return _instance;
-    }
-
-    /**
-     * Initialize service
-     *
-     * @throws LuteceInitException
-     *             If error while initialization
-     */
-    private synchronized void init( )
-    {
-        if ( _broadcastProvider == null )
-        {
-            _broadcastProvider = (IBroadcastProvider) SpringContextService.getBean( BEAN_BROADCAST_PROVIDER );
-            AppLogService.info( "BroadcastProvider loaded : " + _broadcastProvider.getName( ) );
-        }
     }
 
     /**
